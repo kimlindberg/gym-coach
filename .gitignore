@@ -11,3 +11,10 @@ wheels/
 
 # Django local database
 db.sqlite3
+
+# Local environment/secrets
+.env
+
+# LLM runtime logs
+llm_costs.json
+llm_costs.jsonl

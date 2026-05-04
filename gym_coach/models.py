@@ -3,7 +3,6 @@ from django.utils import timezone
 
 
 class Session(models.Model):
-    id = models.AutoField(primary_key=True)
     logged_at = models.DateTimeField(default=timezone.now)
     notes = models.TextField(null=True, blank=True)
 
@@ -12,21 +11,20 @@ class Session(models.Model):
 
 
 class Exercise(models.Model):
-    id = models.AutoField(primary_key=True)
     session = models.ForeignKey(
         Session,
         related_name="exercises",
         on_delete=models.CASCADE,
     )
     name = models.CharField(max_length=255)
-    order = models.IntegerField(default=0)
+    order = models.IntegerField(default=0)  # pyright: ignore[reportArgumentType]
 
     class Meta:
         db_table = "exercises"
+        ordering = ["order"]
 
 
 class Set(models.Model):
-    id = models.AutoField(primary_key=True)
     exercise = models.ForeignKey(
         Exercise,
         related_name="sets",
@@ -35,13 +33,14 @@ class Set(models.Model):
     reps = models.IntegerField()
     weight = models.FloatField()
     rpe = models.FloatField(null=True, blank=True)
+    order = models.IntegerField(default=0)  # pyright: ignore[reportArgumentType]
 
     class Meta:
         db_table = "sets"
+        ordering = ["order"]
 
 
 class CanonicalExercise(models.Model):
-    id = models.AutoField(primary_key=True)
     name = models.CharField(max_length=255, unique=True)
     created_at = models.DateTimeField(default=timezone.now)
 
@@ -50,7 +49,6 @@ class CanonicalExercise(models.Model):
 
 
 class Goal(models.Model):
-    id = models.AutoField(primary_key=True)
     description = models.TextField()
     created_at = models.DateTimeField(default=timezone.now)
 
@@ -59,7 +57,6 @@ class Goal(models.Model):
 
 
 class Equipment(models.Model):
-    id = models.AutoField(primary_key=True)
     name = models.CharField(max_length=255, unique=True)
 
     class Meta:

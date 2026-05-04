@@ -1,0 +1,17 @@
+{
+  "typeCheckingMode": "basic",
+  "include": [
+    "config",
+    "gym_coach",
+    "manage.py"
+  ],
+  "exclude": [
+    "**/__pycache__",
+    "**/migrations/**",
+    ".venv"
+  ],
+  "reportMissingTypeStubs": "none",
+  "reportUnknownArgumentType": "none",
+  "reportUnknownMemberType": "none",
+  "reportUnknownVariableType": "none"
+}
