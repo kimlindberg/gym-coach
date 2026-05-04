@@ -17,6 +17,13 @@ class Exercise(models.Model):
         on_delete=models.CASCADE,
     )
     name = models.CharField(max_length=255)
+    canonical_exercise = models.ForeignKey(
+        "CanonicalExercise",
+        null=True,
+        blank=True,
+        on_delete=models.SET_NULL,
+        related_name="exercises",
+    )
     order = models.IntegerField(default=0)  # pyright: ignore[reportArgumentType]
 
     class Meta:
@@ -46,6 +53,25 @@ class CanonicalExercise(models.Model):
 
     class Meta:
         db_table = "canonical_exercises"
+
+    def __str__(self) -> str:
+        return self.name  # pyright: ignore[reportReturnType]
+
+
+class ExerciseAlias(models.Model):
+    canonical_exercise = models.ForeignKey(
+        CanonicalExercise,
+        related_name="aliases",
+        on_delete=models.CASCADE,
+    )
+    alias = models.CharField(max_length=255, unique=True)
+    created_at = models.DateTimeField(default=timezone.now)
+
+    class Meta:
+        db_table = "exercise_aliases"
+
+    def __str__(self) -> str:
+        return f"{self.alias} → {self.canonical_exercise.name}"
 
 
 class Goal(models.Model):

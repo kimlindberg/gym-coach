@@ -4,11 +4,14 @@ from typing import Any, cast
 from django.db import transaction
 from django.utils import timezone
 
-from .models import Exercise, Session, Set
+from .models import CanonicalExercise, Exercise, Session, Set
 from .schemas import SessionSchema
 
 
-def create_session_from_schema(schema: SessionSchema) -> Session:
+def create_session_from_schema(
+    schema: SessionSchema,
+    canonical_map: dict[str, CanonicalExercise | None],
+) -> Session:
     with cast(AbstractContextManager[Any], transaction.atomic()):
         session_values: dict[str, Any] = {"notes": schema.notes}
         if schema.logged_at is not None:
@@ -24,9 +27,16 @@ def create_session_from_schema(schema: SessionSchema) -> Session:
         session = Session.objects.create(**session_values)  # pyright: ignore[reportAttributeAccessIssue]
 
         for exercise_schema in schema.exercises:
+            canonical = canonical_map.get(exercise_schema.name)
+            if canonical is None:
+                raise ValueError(
+                    f"Cannot create exercise '{exercise_schema.name}' without a canonical exercise."
+                )
+
             exercise = Exercise.objects.create(  # pyright: ignore[reportAttributeAccessIssue]
                 session=session,
                 name=exercise_schema.name,
+                canonical_exercise=canonical,
                 order=exercise_schema.order,
             )
 
