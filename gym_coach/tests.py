@@ -8,20 +8,62 @@ from pydantic import ValidationError
 
 from .llms import CostLogger, load_prompt
 from .models import Session
-from .schemas import SessionSchema, SkippedExercise
+from .schemas import SessionSchema
 from .services import create_session_from_schema
 
 
 class SessionSchemaTests(TestCase):
-    def test_exercise_requires_at_least_one_set(self):
+    def test_set_defaults_unknown_reps_and_weight_to_zero(self):
+        schema = SessionSchema.model_validate(
+            {
+                "exercises": [
+                    {
+                        "name": "bench press",
+                        "sets": [{"weight": 100}],
+                    }
+                ]
+            }
+        )
+
+        workout_set = schema.exercises[0].sets[0]
+        self.assertEqual(workout_set.reps, 0)
+        self.assertEqual(workout_set.weight, 100)
+
+    def test_exercise_defaults_missing_sets_to_one_unknown_set(self):
+        schema = SessionSchema.model_validate(
+            {
+                "exercises": [
+                    {
+                        "name": "pull ups",
+                    }
+                ]
+            }
+        )
+
+        self.assertEqual(len(schema.exercises[0].sets), 1)
+        self.assertEqual(schema.exercises[0].sets[0].reps, 0)
+        self.assertEqual(schema.exercises[0].sets[0].weight, 0)
+
+    def test_exercises_accept_json_string_with_unknown_reps(self):
+        schema = SessionSchema.model_validate(
+            {
+                "exercises": (
+                    '[{"name": "bench press", "sets": [{"weight": 100, "rpe": null}]}]'
+                )
+            }
+        )
+
+        workout_set = schema.exercises[0].sets[0]
+        self.assertEqual(workout_set.reps, 0)
+        self.assertEqual(workout_set.weight, 100)
+
+    def test_exercise_requires_name(self):
         with self.assertRaises(ValidationError):
             SessionSchema.model_validate(
                 {
                     "exercises": [
                         {
-                            "name": "bench press",
-                            "order": 0,
-                            "sets": [],
+                            "sets": [{"reps": 5, "weight": 100}],
                         }
                     ]
                 }
@@ -30,19 +72,6 @@ class SessionSchemaTests(TestCase):
     def test_session_with_no_exercises_is_valid(self):
         schema = SessionSchema.model_validate({"exercises": []})
         self.assertEqual(schema.exercises, [])
-
-    def test_skipped_exercises_are_captured(self):
-        schema = SessionSchema.model_validate(
-            {
-                "exercises": [],
-                "skipped": [{"name": "pull ups", "reason": "no reps specified"}],
-            }
-        )
-        self.assertEqual(len(schema.skipped), 1)
-        self.assertIsInstance(schema.skipped[0], SkippedExercise)
-        self.assertEqual(schema.skipped[0].name, "pull ups")
-        self.assertEqual(schema.skipped[0].reason, "no reps specified")
-
 
 class CreateSessionFromSchemaTests(TestCase):
     def test_creates_session_with_exercises_and_sets(self):
