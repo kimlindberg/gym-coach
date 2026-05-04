@@ -8,7 +8,7 @@ from pydantic import ValidationError
 
 from .llms import CostLogger, load_prompt
 from .models import Session
-from .schemas import SessionSchema
+from .schemas import SessionSchema, SkippedExercise
 from .services import create_session_from_schema
 
 
@@ -26,6 +26,22 @@ class SessionSchemaTests(TestCase):
                     ]
                 }
             )
+
+    def test_session_with_no_exercises_is_valid(self):
+        schema = SessionSchema.model_validate({"exercises": []})
+        self.assertEqual(schema.exercises, [])
+
+    def test_skipped_exercises_are_captured(self):
+        schema = SessionSchema.model_validate(
+            {
+                "exercises": [],
+                "skipped": [{"name": "pull ups", "reason": "no reps specified"}],
+            }
+        )
+        self.assertEqual(len(schema.skipped), 1)
+        self.assertIsInstance(schema.skipped[0], SkippedExercise)
+        self.assertEqual(schema.skipped[0].name, "pull ups")
+        self.assertEqual(schema.skipped[0].reason, "no reps specified")
 
 
 class CreateSessionFromSchemaTests(TestCase):

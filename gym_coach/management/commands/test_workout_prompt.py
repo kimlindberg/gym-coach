@@ -35,6 +35,17 @@ class Command(BaseCommand):
             context={"workout_text": options["workout_text"]},
         )
 
+        for skipped in result.skipped:
+            self.stderr.write(
+                self.style.WARNING(f"Skipped '{skipped.name}': {skipped.reason}")  # pyright: ignore[reportAttributeAccessIssue]
+            )
+
+        if not result.exercises:
+            self.stderr.write(
+                self.style.ERROR("No exercises could be extracted from the workout text.")  # pyright: ignore[reportAttributeAccessIssue]
+            )
+            return
+
         self.stdout.write(result.model_dump_json(indent=2))
 
         if options["save"]:

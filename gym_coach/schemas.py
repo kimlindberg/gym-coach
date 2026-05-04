@@ -20,9 +20,18 @@ class ExerciseSchema(BaseModel):
     sets: list[SetSchema] = Field(default_factory=list, min_length=1)
 
 
+class SkippedExercise(BaseModel):
+    name: str = Field(..., min_length=1, description="Exercise name as given in the input.")
+    reason: str = Field(..., min_length=1, description="Why it was excluded, e.g. 'no reps specified'.")
+
+
 class SessionSchema(BaseModel):
     model_config = ConfigDict(from_attributes=True)
 
     logged_at: datetime | None = None
     notes: str | None = None
-    exercises: list[ExerciseSchema] = Field(default_factory=list, min_length=1)
+    exercises: list[ExerciseSchema] = Field(default_factory=list)
+    skipped: list[SkippedExercise] = Field(
+        default_factory=list,
+        description="Exercises excluded because they lacked sufficient information.",
+    )

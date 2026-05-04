@@ -16,6 +16,7 @@ Rules:
 - When the user gives different weights, reps, or RPE for different sets, create one set object per actual set.
 - Interpret "remaining N sets" as N additional sets after any already described set.
 - Interpret "remaining sets" without a number by using the total set count if it was explicitly stated.
+- For each exercise you exclude, add an entry to skipped with its name and a brief reason (e.g. "no reps specified", "no weight specified").
 
 Examples:
 
