@@ -1,3 +1,4 @@
+import json
 import os
 from pathlib import Path
 from typing import Any, Mapping
@@ -22,6 +23,23 @@ from .base import T, load_prompt
 from .costs import CostLogger
 
 load_dotenv()
+
+
+def _decode_json_strings(obj: Any) -> Any:
+    """Recursively parse string values that the LLM accidentally JSON-encoded."""
+    if isinstance(obj, str):
+        stripped = obj.strip()
+        if stripped.startswith(("{", "[")):
+            try:
+                return json.loads(stripped)
+            except json.JSONDecodeError:
+                pass
+    elif isinstance(obj, dict):
+        return {k: _decode_json_strings(v) for k, v in obj.items()}
+    elif isinstance(obj, list):
+        return [_decode_json_strings(v) for v in obj]
+    return obj
+
 
 DEFAULT_MODEL = "claude-haiku-4-5-20251001"
 DEFAULT_MAX_TOKENS = 4096
@@ -95,7 +113,7 @@ class AnthropicLLMClient:
                 getattr(block, "type", None) == "tool_use"
                 and getattr(block, "name", None) == tool_name
             ):
-                return dict(block.input)
+                return _decode_json_strings(dict(block.input))  # type: ignore[return-value]
 
         raise ValueError(
             f"Anthropic response did not include the expected {tool_name} tool output."
