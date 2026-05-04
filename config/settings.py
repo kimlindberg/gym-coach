@@ -33,6 +33,7 @@ ALLOWED_HOSTS = []
 # Application definition
 
 INSTALLED_APPS = [
+    "unfold",
     "gym_coach.apps.GymCoachConfig",
     "django.contrib.admin",
     "django.contrib.auth",

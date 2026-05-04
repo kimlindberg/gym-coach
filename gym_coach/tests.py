@@ -2,10 +2,12 @@ import json
 from pathlib import Path
 from unittest.mock import mock_open, patch
 
+from django.contrib.admin.sites import AdminSite
 from django.test import TestCase
 from django.utils import timezone
 from pydantic import ValidationError
 
+from .admin import SessionAdmin
 from .llms import CostLogger, load_prompt
 from .management.commands.test_workout_prompt import (
     format_resolved_session,
@@ -207,6 +209,43 @@ class FormatResolvedSessionTests(TestCase):
             unresolved_exercise_names({"bench": canonical, "mystery": None}),
             ["mystery"],
         )
+
+
+class SessionAdminTests(TestCase):
+    def test_session_visualization_renders_saved_exercises_and_sets(self):
+        canonical_objects = CanonicalExercise.objects  # pyright: ignore[reportAttributeAccessIssue]
+        canonical = canonical_objects.create(name="bench press")
+        schema = SessionSchema.model_validate(
+            {
+                "notes": "Admin preview",
+                "exercises": [
+                    {
+                        "name": "<bench>",
+                        "order": 0,
+                        "sets": [
+                            {"reps": 5, "weight": 100, "rpe": 8, "order": 0},
+                            {"reps": 4, "weight": 100, "rpe": None, "order": 1},
+                        ],
+                    }
+                ],
+            }
+        )
+        session = create_session_from_schema(schema, {"<bench>": canonical})
+        session_admin = SessionAdmin(Session, AdminSite())
+
+        html = str(session_admin.session_visualization(session))  # pyright: ignore[reportAttributeAccessIssue]
+
+        self.assertIn("border-base-200", html)
+        self.assertIn("data-label=\"Exercise\"", html)
+        self.assertIn("Weight (kg)", html)
+        self.assertIn("&lt;bench&gt;", html)
+        self.assertIn("bench press", html)
+        self.assertRegex(html, r">\s*5\s*<")
+        self.assertRegex(html, r">\s*100\s*<")
+        self.assertRegex(html, r">\s*-\s*<")
+        self.assertNotIn("Exercise order", html)
+        self.assertNotIn("Set order", html)
+        self.assertEqual(html.count("data-label=\"Exercise\""), 1)
 
 
 class NormalizeTests(TestCase):
