@@ -13,7 +13,7 @@ def create_session_from_schema(
     canonical_map: dict[str, CanonicalExercise | None],
 ) -> Session:
     with cast(AbstractContextManager[Any], transaction.atomic()):
-        session_values: dict[str, Any] = {"notes": schema.notes}
+        session_values: dict[str, Any] = {"name": schema.name, "notes": schema.notes}
         if schema.logged_at is not None:
             logged_at = schema.logged_at
             if timezone.is_naive(logged_at):

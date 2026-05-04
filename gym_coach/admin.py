@@ -48,8 +48,8 @@ class SessionVisualizationComponent:
 @admin.register(Session)
 class SessionAdmin(ModelAdmin):
     readonly_fields = ("session_visualization",)
-    fields = ("logged_at", "notes", "session_visualization")
-    list_display = ("id", "logged_at", "notes")
+    fields = ("name", "logged_at", "notes", "session_visualization")
+    list_display = ("id", "name", "logged_at", "notes")
 
     @admin.display(description="Session visualization")
     def session_visualization(self, obj: Session):

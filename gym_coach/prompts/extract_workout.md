@@ -5,6 +5,10 @@ Return data that matches the requested schema exactly.
 Rules:
 
 - Extract exercises when the exercise name is given.
+- Extract the session name when the user explicitly gives one.
+- If the user does not give a session name, create a concise name based on the reported exercises.
+- Prefer obvious training groupings for generated names, such as "Upper Body", "Legs", "Push", or "Pull".
+- When no grouping is obvious, name the main muscle groups trained, such as "Chest and Back" or "Legs".
 - A set should include reps and weight when known.
 - If reps are not given, set reps to 0.
 - If weight is not given, set weight to 0.

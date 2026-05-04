@@ -39,6 +39,7 @@ def format_resolved_session(
     lines = ["Resolved Django session:"]
     if session is not None:
         lines.append(f"Session ID: {session.id}")  # pyright: ignore[reportAttributeAccessIssue]
+    lines.append(f"Name: {_display_value(schema.name)}")
     lines.append(f"Logged at: {_display_value(schema.logged_at)}")
     lines.append(f"Notes: {_display_value(schema.notes)}")
     lines.append("")

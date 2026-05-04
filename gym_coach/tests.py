@@ -24,6 +24,7 @@ class SessionSchemaTests(TestCase):
     def test_set_defaults_unknown_reps_and_weight_to_zero(self):
         schema = SessionSchema.model_validate(
             {
+                "name": "Chest",
                 "exercises": [
                     {
                         "name": "bench press",
@@ -40,6 +41,7 @@ class SessionSchemaTests(TestCase):
     def test_exercise_defaults_missing_sets_to_one_unknown_set(self):
         schema = SessionSchema.model_validate(
             {
+                "name": "Back",
                 "exercises": [
                     {
                         "name": "pull ups",
@@ -55,6 +57,7 @@ class SessionSchemaTests(TestCase):
     def test_exercises_accept_json_string_with_unknown_reps(self):
         schema = SessionSchema.model_validate(
             {
+                "name": "Chest",
                 "exercises": (
                     '[{"name": "bench press", "sets": [{"weight": 100, "rpe": null}]}]'
                 )
@@ -69,6 +72,7 @@ class SessionSchemaTests(TestCase):
         with self.assertRaises(ValidationError):
             SessionSchema.model_validate(
                 {
+                    "name": "Chest",
                     "exercises": [
                         {
                             "sets": [{"reps": 5, "weight": 100}],
@@ -78,7 +82,7 @@ class SessionSchemaTests(TestCase):
             )
 
     def test_session_with_no_exercises_is_valid(self):
-        schema = SessionSchema.model_validate({"exercises": []})
+        schema = SessionSchema.model_validate({"name": "Workout", "exercises": []})
         self.assertEqual(schema.exercises, [])
 
 class CreateSessionFromSchemaTests(TestCase):
@@ -88,6 +92,7 @@ class CreateSessionFromSchemaTests(TestCase):
         schema = SessionSchema.model_validate(
             {
                 "logged_at": "2026-05-04T10:30:00",
+                "name": "Chest",
                 "notes": "LLM import",
                 "exercises": [
                     {
@@ -108,6 +113,7 @@ class CreateSessionFromSchemaTests(TestCase):
         session = create_session_from_schema(schema, {"bench press": canonical})
 
         self.assertEqual(Session.objects.count(), 1)  # pyright: ignore[reportAttributeAccessIssue]
+        self.assertEqual(session.name, "Chest")
         self.assertEqual(session.notes, "LLM import")
         self.assertTrue(timezone.is_aware(session.logged_at))
         exercises = session.exercises  # pyright: ignore[reportAttributeAccessIssue]
@@ -121,6 +127,7 @@ class CreateSessionFromSchemaTests(TestCase):
         before = timezone.now()
         schema = SessionSchema.model_validate(
             {
+                "name": "Legs",
                 "exercises": [
                     {
                         "name": "squat",
@@ -140,6 +147,7 @@ class CreateSessionFromSchemaTests(TestCase):
         canonical = canonical_objects.create(name="bench press")
         schema = SessionSchema.model_validate(
             {
+                "name": "Chest",
                 "exercises": [
                     {
                         "name": "bench",
@@ -157,6 +165,7 @@ class CreateSessionFromSchemaTests(TestCase):
     def test_rejects_unresolved_exercise_when_map_is_provided(self):
         schema = SessionSchema.model_validate(
             {
+                "name": "Full Body",
                 "exercises": [
                     {
                         "name": "unknown movement",
@@ -178,6 +187,7 @@ class FormatResolvedSessionTests(TestCase):
         schema = SessionSchema.model_validate(
             {
                 "logged_at": "2026-05-04T10:30:00",
+                "name": "Chest",
                 "notes": "LLM import",
                 "exercises": [
                     {
@@ -195,6 +205,7 @@ class FormatResolvedSessionTests(TestCase):
         output = format_resolved_session(schema, {"bench": canonical})
 
         self.assertIn("Resolved Django session:", output)
+        self.assertIn("Name: Chest", output)
         self.assertIn("Notes: LLM import", output)
         self.assertIn("Exercise | Canonical", output)
         self.assertIn("bench    | bench press", output)
@@ -217,6 +228,7 @@ class SessionAdminTests(TestCase):
         canonical = canonical_objects.create(name="bench press")
         schema = SessionSchema.model_validate(
             {
+                "name": "Chest",
                 "notes": "Admin preview",
                 "exercises": [
                     {
@@ -349,7 +361,12 @@ class ResolveSessionTests(TestCase):
 
     def _make_schema(self, *names):
         return SessionSchema.model_validate(
-            {"exercises": [{"name": n, "sets": [{"reps": 5, "weight": 100}]} for n in names]}
+            {
+                "name": "Workout",
+                "exercises": [
+                    {"name": n, "sets": [{"reps": 5, "weight": 100}]} for n in names
+                ],
+            }
         )
 
     def test_known_alias_resolves_automatically(self):
@@ -430,7 +447,12 @@ class ResolveSessionFixtureTests(TestCase):
 
     def _make_schema(self, *names):
         return SessionSchema.model_validate(
-            {"exercises": [{"name": n, "sets": [{"reps": 5, "weight": 100}]} for n in names]}
+            {
+                "name": "Workout",
+                "exercises": [
+                    {"name": n, "sets": [{"reps": 5, "weight": 100}]} for n in names
+                ],
+            }
         )
 
     def test_rdl_resolves_automatically(self):

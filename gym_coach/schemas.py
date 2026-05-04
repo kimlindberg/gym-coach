@@ -32,6 +32,7 @@ class ExerciseSchema(BaseModel):
 class SessionSchema(BaseModel):
     model_config = ConfigDict(from_attributes=True)
 
+    name: str = Field(..., min_length=1, max_length=255)
     logged_at: datetime | None = None
     notes: str | None = None
     exercises: list[ExerciseSchema] = Field(default_factory=list)

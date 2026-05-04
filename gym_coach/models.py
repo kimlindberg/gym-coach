@@ -3,6 +3,7 @@ from django.utils import timezone
 
 
 class Session(models.Model):
+    name = models.CharField(max_length=255)
     logged_at = models.DateTimeField(default=timezone.now)
     notes = models.TextField(null=True, blank=True)
 
